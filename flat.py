@@ -196,3 +196,39 @@ def stoner():
     return im, t, h
 
 BOOKS.append(stoner)
+
+FONT.update({"plexmono": FS + "ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff"})
+
+def infinity_machine():
+    """Penguin Press hardcover: orange jacket, the title and author repeated three times
+    as short mono lines across the spine, left-aligned; Penguin Press square at the foot."""
+    t, h = 38, 242; W, H = t * PX, h * PX
+    bg = (208, 76, 45, 255); ink = (243, 226, 208, 255)
+    im = Image.new("RGBA", (W, H), bg); d = ImageDraw.Draw(im)
+    fo = f("plexmono", 4.3 * PX); asc, _ = fo.getmetrics()
+    capt = fo.getbbox("H")[1]; caph = fo.getbbox("H")[3] - capt
+    adv = fo.getlength("M"); x0 = 0.14 * W
+    # spacing so SEBASTIAN spans 0.14..0.806 of the width, as in the photo
+    track = ((0.806 - 0.14) * W - fo.getlength("SEBASTIAN")) / 8
+    lines = ["THE", "INFINITY", "MACHINE", "---", "SEBASTIAN", "MALLABY", "---"] * 3
+    pitch, first = 8.67 / h, 17.2 / h
+    for i, s in enumerate(lines):
+        cy = (first + i * pitch) * H; x = x0
+        for ch in s:
+            d.text((x, cy - capt - caph / 2), ch, font=fo, fill=ink); x += adv + track
+    # Penguin Press: an off-white square with the line-drawn P, the imprint under it
+    S = 0.26 * W; sx, sy = 0.2 * W, 0.876 * H - S / 2
+    p = Image.new("RGBA", (int(S), int(S)), (236, 228, 218, 255)); pd = ImageDraw.Draw(p)
+    lw = max(2, int(S * 0.028)); X = lambda v: v * S
+    # drawn as in the photo (book lying down), then turned upright
+    pd.arc([X(.152), X(.237), X(.543), X(.711)], 180, 360, fill=bg, width=lw)
+    pd.line([X(.152), X(.474), X(.152), X(.684)], fill=bg, width=lw)
+    pd.line([X(.543), X(.474), X(.543), X(.684)], fill=bg, width=lw)
+    pd.line([X(.152), X(.50), X(.826), X(.50)], fill=bg, width=lw)
+    pd.line([X(.152), X(.684), X(.76), X(.684)], fill=bg, width=lw)
+    im.alpha_composite(p.rotate(-90, expand=True), (int(sx), int(sy)))
+    for k, s in enumerate(("Penguin", "Press")):
+        flat_text(im, s, "helv", ink, sx, sy + S * 1.1 + k * S * 0.25, S * 0.25, "lt")
+    return im, t, h
+
+BOOKS.append(infinity_machine)
