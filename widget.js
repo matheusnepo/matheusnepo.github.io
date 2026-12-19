@@ -1,35 +1,61 @@
-// 2026 books: the spines of the books read this year, flat and at real proportions, on an off-white ground.
-// The spines are drawn as images (each with its own typefaces), one per widget size, kept on GitHub.
-// To add a book: draw its spine, export the images to a new version folder (v2, v3...) and change VERSION.
-const VERSION = "v12";
-const BASE = "https://raw.githubusercontent.com/matheusnepo/matheusnepo.github.io/shelf-widget/" + VERSION + "/";
-const BOOKS = ["The Will to Change", "Among the Thugs", "The Colossus of Maroussi", "Open City", "Design as Art", "Breakfast at Tiffany's", "Chronicles: Volume One", "The Children Act", "Giovanni's Room", "Stoner", "The Infinity Machine"];
-// The shelf comes as a few small pictures, each a group of books cut in the black gaps between them,
-// so that iOS keeps every picture sharp. h: their height in points; w: each picture's width.
-const SHELF = {"small": {"h": 152, "pieces": [{"file": "small-1.png", "w": 33.25}, {"file": "small-2.png", "w": 41.25}, {"file": "small-3.png", "w": 21.5}, {"file": "small-4.png", "w": 44.0}]}, "medium": {"h": 152, "pieces": [{"file": "medium-1.png", "w": 41.25}, {"file": "medium-2.png", "w": 50.75}, {"file": "medium-3.png", "w": 26.25}, {"file": "medium-4.png", "w": 54.75}]}, "large": {"h": 348, "pieces": [{"file": "large-1.png", "w": 76.0}, {"file": "large-2.png", "w": 93.75}, {"file": "large-3.png", "w": 48.5}, {"file": "large-4.png", "w": 101.5}]}, "extraLarge": {"h": 544, "pieces": [{"file": "extraLarge-1.png", "w": 76.75}, {"file": "extraLarge-2.png", "w": 94.75}, {"file": "extraLarge-3.png", "w": 48.75}, {"file": "extraLarge-4.png", "w": 102.5}]}, "extraWide": {"h": 348, "pieces": [{"file": "extraWide-1.png", "w": 91.0}, {"file": "extraWide-2.png", "w": 112.5}, {"file": "extraWide-3.png", "w": 57.75}, {"file": "extraWide-4.png", "w": 121.75}]}};
+// 2026 books: the spines of the books read this year, flat and at real proportions, on a black ground.
+// The spines are pictures kept on GitHub (branch shelf-widget). load() reads shelf.json there, which names
+// the current version folder, the books and the pictures for each size, so a new book needs no widget update.
+// Each day a different book leans: a middle one to the right, onto its neighbour; the last one to the left.
+const SPEC = "https://raw.githubusercontent.com/matheusnepo/matheusnepo.github.io/shelf-widget/shelf.json";
+// Used only until the first load works: v12, with Open City leaning.
+const FALLBACK = { base: "https://raw.githubusercontent.com/matheusnepo/matheusnepo.github.io/shelf-widget/v12/",
+  books: ["The Will to Change", "Among the Thugs", "The Colossus of Maroussi", "Open City", "Design as Art", "Breakfast at Tiffany's", "Chronicles: Volume One", "The Children Act", "Giovanni's Room", "Stoner", "The Infinity Machine"],
+  families: {"small": {"h": 152, "pieces": [["small-1.png", 33.25], ["small-2.png", 41.25], ["small-3.png", 21.5], ["small-4.png", 44.0]]}, "medium": {"h": 152, "pieces": [["medium-1.png", 41.25], ["medium-2.png", 50.75], ["medium-3.png", 26.25], ["medium-4.png", 54.75]]}, "large": {"h": 348, "pieces": [["large-1.png", 76.0], ["large-2.png", 93.75], ["large-3.png", 48.5], ["large-4.png", 101.5]]}, "extraLarge": {"h": 544, "pieces": [["extraLarge-1.png", 76.75], ["extraLarge-2.png", 94.75], ["extraLarge-3.png", 48.75], ["extraLarge-4.png", 102.5]]}, "extraWide": {"h": 348, "pieces": [["extraWide-1.png", 91.0], ["extraWide-2.png", 112.5], ["extraWide-3.png", 57.75], ["extraWide-4.png", 121.75]]}} };
 const TOP = 10;   // pt over the tallest book
 
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
-const P = (light, dark) => ({ light, dark });
 // Black ground in both modes, like a shelf in the dark.
-const GROUND = "#000000", INK = "#FFFFFF", GRAY = "#FFFFFF99";
+const GROUND = "#000000", INK = "#FFFFFF";
 // A tap anywhere opens a new chat in Claude with the request ready: attach the photo of the spine and send.
 const ADD = "https://claude.ai/new?q=" + encodeURIComponent("Adiciona este livro ao meu widget My Books (https://claude.ai/artifact/7AnNfpDSLSxg2pyLWVJdjh). Scripts e imagens: github.com/matheusnepo/matheusnepo.github.io, branch shelf-widget, leia o README. Foto da lombada:");
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
+const dayNumber = now => { const d = new Date(now); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+
+// Today's leaning book: a fixed shuffle (step 3, or another step that shares no factor with the count) of all books but the first,
+// so each one leans once before any repeats and the lean never stays on the same book two days running.
+function leanOf(spec, now) {
+  const L = spec.leaners, m = L.length;
+  let step = 3; while (m > 1 && gcd(step, m) !== 1) step++;
+  return L[(dayNumber(now) * step) % m];
+}
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+function pieces(ctx) {
+  const spec = ctx.state.shelf, fam = ctx.family in FALLBACK.families ? ctx.family : "large";
+  if (spec && spec.families && spec.families[fam]) {
+    const f = spec.families[fam], set = f.lean[String(leanOf(spec, ctx.now))];
+    if (set) return { base: spec.base, books: spec.books, h: f.h, list: set };
+  }
+  const f = FALLBACK.families[fam];
+  return { base: FALLBACK.base, books: FALLBACK.books, h: f.h, list: f.pieces };
+}
 
 widget = {
   layout: 2,
-  initialState: {}, refreshMinutes: 720,
+  initialState: { shelf: null }, refreshMinutes: 180,
+  async load(ctx) {
+    const r = await fetch(SPEC);
+    if (!r.ok) throw new Error("shelf.json " + r.status);
+    const s = await r.json();
+    if (!s || !s.base || !Array.isArray(s.leaners) || !s.families) throw new Error("shelf.json has no shelf");
+    ctx.state.shelf = s;
+  },
   timeline(ctx) { return midnights(ctx.now); },
   render(ctx) {
-    const shelf = SHELF[ctx.family] ?? SHELF.large;
+    const p = pieces(ctx);
     // fullBleed: only the books, centered, cut by the bottom edge
     return VStack({ containerBackground: { linear: [GROUND, GROUND] }, fullBleed: true, color: INK, tint: INK, padding: 0, spacing: 0, ...FULL },
       ZStack({ ...FULL },
         VStack({ spacing: 0, ...FULL },
           Spacer({ minLength: TOP }),
-          HStack({ spacing: 0, height: shelf.h, maxWidth: "infinity", align: "bottom", label: "Bookshelf, " + BOOKS.length + " books: " + BOOKS.join(", ") },
-            shelf.pieces.map(p => Image(BASE + p.file, { mode: "fit", media: true, width: p.w, height: shelf.h, label: "" })))),
+          HStack({ spacing: 0, height: p.h, maxWidth: "infinity", align: "bottom", label: "Bookshelf, " + p.books.length + " books: " + p.books.join(", ") },
+            p.list.map(([file, w]) => Image(p.base + file, { mode: "fit", media: true, width: w, height: p.h, label: "" })))),
         // the tap area: the whole widget but its outer 8 pt, drawn clear over the books
         VStack({ padding: 8, ...FULL },
           Link(ADD, Rectangle({ fill: { color: "#000000", opacity: 0.01 }, label: "Add a book", ...FULL })))));

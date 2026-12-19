@@ -232,3 +232,9 @@ def infinity_machine():
     return im, t, h
 
 BOOKS.append(infinity_machine)
+
+# Titles for VoiceOver, by spine function. A new book adds its line here.
+TITLES = {"will_to_change": "The Will to Change", "among_the_thugs": "Among the Thugs", "colossus_of_maroussi": "The Colossus of Maroussi",
+          "open_city": "Open City", "design_as_art": "Design as Art", "breakfast_at_tiffanys": "Breakfast at Tiffany's",
+          "chronicles": "Chronicles: Volume One", "the_children_act": "The Children Act", "giovannis_room": "Giovanni's Room",
+          "stoner": "Stoner", "infinity_machine": "The Infinity Machine"}

@@ -1,10 +1,23 @@
 Images for Mat's 2026 bookshelf widget ("My Books", iPhone widget artifact https://claude.ai/artifact/7AnNfpDSLSxg2pyLWVJdjh). Not part of the site.
 
-## To add a book (for Claude, in a new chat)
-1. Clone this branch: `git clone -b shelf-widget https://github.com/matheusnepo/matheusnepo.github.io`.
-2. In `flat.py`, write a new spine function from Mat's photo: flat vector, no photo, effects, shadow or 3D. Match its real colors, typefaces and title size. Use its real thickness × height in mm, found online. A white spine is always OFFWHITE. Append it to `BOOKS`.
-3. Fonts: `npm i` the @fontsource packages that `flat.py` names into ~/fonts, or fix the paths in `FONT`.
-4. Run `export3.py`. It writes the 4 slices per family and spec.json. Commit them into a new folder `vN+1/` and push.
-5. Change the artifact's widget.js: set `VERSION`, `SHELF` (from spec.json) and `BOOKS`. Then run the iphone-widget-builder checks and update the artifact.
+The widget reads `shelf.json` here at each refresh (about every 3 h). So adding a book only touches this repo:
+do NOT open, check or republish the widget artifact.
 
-Locked look: black ground, books centered at real proportions, 1 pt gaps, bleeding off the bottom, Open City leaning 7°, no title.
+## To add a book (for Claude, in a new chat). 3 steps, nothing else.
+1. `git clone --depth 1 -b shelf-widget https://github.com/matheusnepo/matheusnepo.github.io /home/claude/matheusnepo.github.io`
+2. In `flat.py`, write a new spine function from Mat's photo, after the last one: flat vector, no photo, effects,
+   shadow or 3D. Match its real colors, typefaces, layout and title size. Use its real thickness × height in mm
+   (one web search: a retailer listing). A white spine is always `OFFWHITE`. Then `BOOKS.append(fn)` and add its
+   title to `TITLES` (at the end of the file). New font: add it to `FONT` and its @fontsource package to `PKGS`
+   in `export4.py`. To compare with the photo, render it alone: `python3 -c "import flat; flat.fn()[0].save('/tmp/s.png')"`.
+3. `python3 export4.py --push`. It installs the fonts if needed, draws the shelf for every size and every
+   leaning book into a new `vN/`, writes `shelf.json`, commits and pushes. Done: tell Mat it shows up at the
+   widget's next refresh.
+
+## How the lean works
+Each day another book leans 7°, in a fixed shuffle that uses every book once before repeating (never the first
+book). A middle book leans right, onto its neighbour; the last book leans left, onto the one before it.
+The widget picks the day's pictures from `shelf.json`; the scale is the same every day.
+
+Locked look: black ground, books centered at real proportions, 1 pt gaps, bleeding off the bottom, no title.
+`export3.py` and the folders v1–v12 are older versions, kept for the widget's fallback (v12).
