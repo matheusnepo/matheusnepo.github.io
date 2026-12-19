@@ -15,7 +15,7 @@ do NOT open, check or republish the widget artifact.
    widget's next refresh.
 
 ## How the lean works
-Each day another book leans 7°, in a fixed shuffle that uses every book once before repeating (never the first
+Each day another book leans 7° (picked by the widget at its first refresh after midnight; it draws no days ahead, since iOS downloads at most 8 pictures), in a fixed shuffle that uses every book once before repeating (never the first
 book). A middle book leans right, onto its neighbour; the last book leans left, onto the one before it.
 The widget picks the day's pictures from `shelf.json`; the scale is the same every day.
 

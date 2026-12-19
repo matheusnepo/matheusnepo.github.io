@@ -14,7 +14,6 @@ const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const GROUND = "#000000", INK = "#FFFFFF";
 // A tap anywhere opens a new chat in Claude with the request ready: attach the photo of the spine and send.
 const ADD = "https://claude.ai/new?q=" + encodeURIComponent("Adiciona este livro ao meu widget My Books (https://claude.ai/artifact/7AnNfpDSLSxg2pyLWVJdjh). Scripts e imagens: github.com/matheusnepo/matheusnepo.github.io, branch shelf-widget, leia o README. Foto da lombada:");
-const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 const dayNumber = now => { const d = new Date(now); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 
 // Today's leaning book: a fixed shuffle (step 3, or another step that shares no factor with the count) of all books but the first,
@@ -29,7 +28,7 @@ const gcd = (a, b) => b ? gcd(b, a % b) : a;
 function pieces(ctx) {
   const spec = ctx.state.shelf, fam = ctx.family in FALLBACK.families ? ctx.family : "large";
   if (spec && spec.families && spec.families[fam]) {
-    const f = spec.families[fam], set = f.lean[String(leanOf(spec, ctx.now))];
+    const f = spec.families[fam], set = f.lean[String(ctx.state.lean ?? spec.leaners[0])];
     if (set) return { base: spec.base, books: spec.books, h: f.h, list: set };
   }
   const f = FALLBACK.families[fam];
@@ -38,15 +37,18 @@ function pieces(ctx) {
 
 widget = {
   layout: 2,
-  initialState: { shelf: null }, refreshMinutes: 180,
+  initialState: { shelf: null, lean: null }, refreshMinutes: 180,
   async load(ctx) {
     const r = await fetch(SPEC);
     if (!r.ok) throw new Error("shelf.json " + r.status);
     const s = await r.json();
     if (!s || !s.base || !Array.isArray(s.leaners) || !s.families) throw new Error("shelf.json has no shelf");
     ctx.state.shelf = s;
+    // the day's leaning book is picked here, at the reload, so the picture never changes between reloads
+    ctx.state.lean = leanOf(s, ctx.now);
   },
-  timeline(ctx) { return midnights(ctx.now); },
+  // No timeline: each day has its own 4 pictures, and the iPhone downloads 8 at most, so days ahead are not drawn in
+  // advance. load() picks the day's lean; it moves to the next book at the first refresh after midnight.
   render(ctx) {
     const p = pieces(ctx);
     // fullBleed: only the books, centered, cut by the bottom edge
