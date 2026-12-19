@@ -183,3 +183,16 @@ def giovannis_room():
     return im, t, h
 
 BOOKS = [will_to_change, among_the_thugs, colossus_of_maroussi, open_city, design_as_art, breakfast_at_tiffanys, chronicles, the_children_act, giovannis_room]
+
+def stoner():
+    t, h = 18, 203; W, H = t * PX, h * PX
+    bg = (45, 58, 102, 255); im = Image.new("RGBA", (W, H), bg)
+    run(im, "STONER", "gill_b", (222, 222, 214, 255), 0.07, 0.157, x=0.37, track=0.25)
+    run(im, "JOHN WILLIAMS", "gill", (217, 210, 76, 255), 0.07, 0.245, x=0.63, track=0.2)
+    # NYRB mark: a yellow pill with "nyrb" in a dark serif
+    d = ImageDraw.Draw(im); cx, cy, pw, ph = W / 2, 0.962 * H, 0.66 * W, 0.024 * H
+    d.rounded_rectangle([cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2], radius=ph / 2, fill=(232, 208, 62, 255))
+    flat_text(im, "nyrb", "garamond5", (34, 32, 30, 255), cx, cy, ph * 0.95, "mm")
+    return im, t, h
+
+BOOKS.append(stoner)
