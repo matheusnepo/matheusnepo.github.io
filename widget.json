@@ -1,0 +1,28 @@
+{
+ "skill": "48b56b1a.65e6d15d",
+ "harness": "1.1",
+ "name": "2026 Books",
+ "prompt": "A widget of the books I've read this year: just a shelf of their spines, very visual. Each spine drawn flat and faithful to the real book (thickness, height, color, typography) from photos I send, on an off-white background,, a tiny gap between books, no shelf line, no stats. A white spine is drawn slightly off-white so it never merges with the background.",
+ "look": {
+  "level": 3,
+  "style": "Centered shelf",
+  "idea": "The books read this year, as a shelf",
+  "hero": "The shelf of spines",
+  "archetype": "picture",
+  "palette": "black ground, each spine its own real colors",
+  "type": "default, 2026 at 13 in gray"
+ },
+ "hosts": [
+  "raw.githubusercontent.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

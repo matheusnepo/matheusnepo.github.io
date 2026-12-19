@@ -1,0 +1,185 @@
+from PIL import Image, ImageDraw, ImageFont
+
+FS = "/home/claude/fonts/node_modules/@fontsource/"
+FONT = {
+    "garamond": FS + "eb-garamond/files/eb-garamond-latin-400-normal.woff",
+    "garamond5": FS + "eb-garamond/files/eb-garamond-latin-500-normal.woff",
+    "helv_b": "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "helv": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "optima": FS + "tenor-sans/files/tenor-sans-latin-400-normal.woff",
+    "typewriter": FS + "cutive-mono/files/cutive-mono-latin-400-normal.woff",
+}
+PX = 16  # px per mm
+# Rule: a spine that is white in the photo is drawn slightly off-white, so it never merges with the white ground.
+OFFWHITE = (234, 231, 224, 255)
+
+def f(name, px): return ImageFont.truetype(FONT[name], max(1, int(px)))
+
+def run(img, text, font, color, y0, y1=None, size_mm=None, x=0.5, squeeze=1.0, track=0.0, bold=0):
+    """Text along the spine, top to bottom, fitted between y0..y1 (shares of height) or at size_mm."""
+    W, H = img.size
+    size = (size_mm or 10) * PX
+    fo = f(font, size)
+    L = fo.getlength(text) * squeeze + track * PX * len(text)
+    if y1 is not None:
+        k = (y1 - y0) * H / L; size *= k; track *= k; fo = f(font, size)
+    asc, desc = fo.getmetrics()
+    w = int(fo.getlength(text) + track * PX * len(text)) + 8
+    t = Image.new("RGBA", (w, asc + desc), (0, 0, 0, 0)); d = ImageDraw.Draw(t); cx = 0
+    for ch in text:
+        d.text((cx, 0), ch, font=fo, fill=color, stroke_width=int(bold * size), stroke_fill=color); cx += fo.getlength(ch) + track * PX
+    if squeeze != 1.0: t = t.resize((max(1, int(t.width * squeeze)), t.height), Image.LANCZOS)
+    t = t.rotate(-90, expand=True)
+    # centre the x-height band, not the whole box, on the spine axis
+    bbox = t.getbbox() or (0, 0, t.width, t.height)
+    ink_mid = (bbox[0] + bbox[2]) / 2
+    img.alpha_composite(t, (int(W * x - ink_mid), int(y0 * H)))
+
+def flat_text(img, text, font, color, cx, y, px, anchor="mt"):
+    ImageDraw.Draw(img).text((cx, y), text, font=f(font, px), fill=color, anchor=anchor)
+
+# ---------------- spines, from Mat's photos. mm: thickness, height (sources: retailer listings)
+def will_to_change():
+    t, h = 15, 210; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (238, 160, 87, 255))
+    run(im, "bell hooks", "garamond", (252, 244, 232, 255), 0.164, 0.418)
+    run(im, "the will to change", "garamond5", bold=0.01, color=None) if False else run(im, "the will to change", "garamond5", (238, 78, 92, 255), 0.484, 0.813)
+    ink = (92, 54, 22, 255); d = ImageDraw.Draw(im)
+    # Washington Square Press arch with W S P
+    cx, top, aw, ah = W / 2, 0.905 * H, 0.42 * W, 0.042 * H
+    d.rounded_rectangle([cx - aw / 2, top, cx + aw / 2, top + ah], radius=aw / 2, outline=ink, width=max(2, PX // 6))
+    d.rectangle([cx - aw / 2 + 2, top + ah - aw / 2, cx + aw / 2 - 2, top + ah], fill=(238, 160, 87, 255))
+    d.line([cx - aw / 2, top + aw / 2, cx - aw / 2, top + ah], fill=ink, width=max(2, PX // 6))
+    d.line([cx + aw / 2, top + aw / 2, cx + aw / 2, top + ah], fill=ink, width=max(2, PX // 6))
+    d.line([cx - aw / 2, top + ah, cx + aw / 2, top + ah], fill=ink, width=max(2, PX // 6))
+    for ch, dx, dy in (("W", -0.17, 0.30), ("S", 0.0, 0.52), ("P", 0.17, 0.74)):
+        flat_text(im, ch, "garamond", ink, cx + dx * aw, top + dy * ah, aw * 0.42, "mm")
+    flat_text(im, "WASHINGTON", "garamond5", ink, cx, top + ah + 0.006 * H, W * 0.1)
+    flat_text(im, "SQUARE PRESS", "garamond5", ink, cx, top + ah + 0.013 * H, W * 0.1)
+    d.line([cx - aw * 0.55, top + ah + 0.022 * H, cx + aw * 0.55, top + ah + 0.022 * H], fill=ink, width=max(1, PX // 10))
+    flat_text(im, "ATRIA", "garamond5", ink, cx, top + ah + 0.025 * H, W * 0.09)
+    return im, t, h
+
+def among_the_thugs():
+    t, h = 18, 203; W, H = t * PX, h * PX
+    bg = (38, 35, 34, 255); im = Image.new("RGBA", (W, H), bg)
+    run(im, "Among the Thugs", "helv_b", (244, 238, 186, 255), 0.034, 0.507)
+    run(im, "Bill Buford", "helv_b", (248, 245, 236, 255), 0.536, 0.793)
+    run(im, "Vintage", "helv_b", (244, 232, 196, 255), 0.84, 0.88)
+    # Vintage mark: a slim white diagonal arrow
+    d = ImageDraw.Draw(im); cx, cy, s = W / 2, 0.945 * H, W * 0.24
+    d.polygon([(cx + s * 0.9, cy - s * 1.1), (cx - s * 0.35, cy + s * 0.25), (cx - s * 0.9, cy + s * 1.1), (cx + s * 0.3, cy - s * 0.1)], fill=(244, 240, 230, 255))
+    return im, t, h
+
+def colossus_of_maroussi():
+    t, h = 21, 172; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (232, 210, 170, 255)); ink = (43, 35, 27, 255)
+    run(im, "NONFIC", "helv", ink, 0.026, 0.078, x=0.36)
+    run(im, "THE COLOSSUS OF MAROUSSI", "optima", ink, 0.114, 0.588, squeeze=0.80, bold=0.035)
+    run(im, "Henry Miller", "optima", ink, 0.597, 0.728, squeeze=0.86, bold=0.035)
+    run(im, "671-78889-2-195", "helv", ink, 0.752, 0.868, x=0.56)
+    # Pocket Books kangaroo, simplified, and the imprint
+    d = ImageDraw.Draw(im); cx, cy, s = W / 2, 0.92 * H, W * 0.09
+    d.ellipse([cx - s * 0.7, cy - s * 0.3, cx + s * 0.5, cy + s * 0.9], fill=ink)          # body
+    d.ellipse([cx + s * 0.2, cy - s * 1.0, cx + s * 0.75, cy - s * 0.45], fill=ink)        # head
+    d.polygon([(cx + s * 0.5, cy - s * 1.0), (cx + s * 0.6, cy - s * 1.45), (cx + s * 0.7, cy - s * 0.95)], fill=ink)   # ear
+    d.polygon([(cx - s * 0.6, cy + s * 0.6), (cx - s * 1.6, cy + s * 1.3), (cx - s * 0.4, cy + s * 0.9)], fill=ink)     # tail
+    d.polygon([(cx, cy + s * 0.8), (cx + s * 0.9, cy + s * 1.2), (cx + s * 0.1, cy + s * 1.15)], fill=ink)              # foot
+    flat_text(im, "POCKET", "helv_b", ink, cx, 0.955 * H, W * 0.13)
+    flat_text(im, "BOOKS", "helv_b", ink, cx, 0.966 * H, W * 0.13)
+    return im, t, h
+
+BOOKS = [will_to_change, among_the_thugs, colossus_of_maroussi]
+
+FONT.update({
+    "courier_b": FS + "courier-prime/files/courier-prime-latin-700-normal.woff",
+    "courier": FS + "courier-prime/files/courier-prime-latin-400-normal.woff",
+    "jost6": FS + "jost/files/jost-latin-600-normal.woff",
+    "jost7": FS + "jost/files/jost-latin-700-normal.woff",
+    "bodoni7": FS + "bodoni-moda/files/bodoni-moda-latin-700-normal.woff",
+    "bodoni6": FS + "bodoni-moda/files/bodoni-moda-latin-600-normal.woff",
+    "barlow5": FS + "barlow/files/barlow-latin-500-normal.woff",
+    "gill": "/usr/share/fonts/truetype/adf/GilliusADF-Regular.otf",
+    "gill_b": "/usr/share/fonts/truetype/adf/GilliusADF-Bold.otf",
+    "inter": "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
+})
+
+def vintage_sun(d, cx, cy, r, ink):
+    """Vintage's mark: a sun on lines, with a small point under it."""
+    d.ellipse([cx - r, cy - r, cx + r, cy + r * 0.2], fill=ink)
+    lw = max(1, int(r * 0.12))
+    for i, w in enumerate((1.0, 0.8, 0.55)):
+        y = cy + r * (0.42 + i * 0.28); d.line([cx - r * w, y, cx + r * w, y], fill=ink, width=lw)
+    d.polygon([(cx - r * 0.25, cy + r * 1.3), (cx + r * 0.25, cy + r * 1.3), (cx, cy + r * 1.65)], fill=ink)
+
+def open_city():
+    t, h = 17, 203; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (246, 201, 58, 255))
+    run(im, "OPEN CITY", "courier_b", (233, 80, 58, 255), 0.14, 0.497, bold=0.02)
+    ink = (47, 58, 42, 255)
+    run(im, "TEJU", "courier", ink, 0.57, 0.708, x=0.69, track=4.5)
+    run(im, "COLE", "courier", ink, 0.57, 0.708, x=0.33, track=4.5)
+    d = ImageDraw.Draw(im); cx, cy, r = W / 2, 0.911 * H, W * 0.2
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(26, 26, 22, 255))
+    hw = r * 0.55; yb = cy + r * 0.4; c = (246, 201, 58, 255)
+    d.rectangle([cx - hw, cy - r * 0.05, cx + hw, yb], fill=c)
+    d.polygon([(cx - hw * 1.15, cy - r * 0.05), (cx, cy - r * 0.55), (cx + hw * 1.15, cy - r * 0.05)], fill=c)
+    flat_text(im, "RANDOM", "helv", (26, 26, 22, 255), cx, 0.937 * H, W * 0.11)
+    flat_text(im, "HOUSE", "helv", (26, 26, 22, 255), cx, 0.948 * H, W * 0.11)
+    return im, t, h
+
+def design_as_art():
+    t, h = 14, 198; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), OFFWHITE)
+    run(im, "Design as Art.  Bruno Munari", "helv", (34, 34, 34, 255), 0.048, 0.51)
+    d = ImageDraw.Draw(im); cx, cy, rx, ry = W / 2, 0.933 * H, W * 0.19, W * 0.27
+    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(232, 116, 59, 255))
+    d.ellipse([cx - rx * 0.72, cy - ry * 0.78, cx + rx * 0.72, cy + ry * 0.78], fill=(250, 250, 248, 255))
+    d.ellipse([cx - rx * 0.42, cy - ry * 0.62, cx + rx * 0.42, cy + ry * 0.6], fill=(20, 20, 20, 255))      # penguin body
+    d.ellipse([cx - rx * 0.22, cy - ry * 0.25, cx + rx * 0.22, cy + ry * 0.5], fill=(250, 250, 248, 255))   # belly
+    return im, t, h
+
+def breakfast_at_tiffanys():
+    t, h = 11, 198; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), OFFWHITE); d = ImageDraw.Draw(im)
+    pts = [(0, 0.79 * H)]
+    import random; rnd = random.Random(4)
+    for i in range(1, 9): pts.append((W * i / 8, H * (0.79 - 0.05 * i / 8 + rnd.uniform(-0.006, 0.006))))
+    d.polygon(pts + [(W, H), (0, H)], fill=(168, 213, 198, 255))
+    run(im, "Truman Capote", "jost6", (93, 184, 221, 255), 0.066, 0.33)
+    run(im, "Breakfast at Tiffany\u2019s", "jost7", (34, 36, 40, 255), 0.35, 0.69)
+    vintage_sun(d, W / 2, 0.858 * H, W * 0.16, (20, 20, 20, 255))
+    run(im, "VINTAGE", "helv_b", (20, 20, 20, 255), 0.89, 0.94)
+    return im, t, h
+
+def chronicles():
+    t, h = 21, 214; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (30, 28, 28, 255)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, W, 0.354 * H], fill=OFFWHITE)
+    run(im, "BOB DYLAN", "bodoni7", (24, 22, 22, 255), 0.024, 0.32, track=0.5)
+    run(im, "CHRONICLES", "bodoni7", (244, 242, 238, 255), 0.366, 0.69, squeeze=0.72)
+    run(im, "VOLUME ONE", "bodoni6", (244, 242, 238, 255), 0.695, 0.858, squeeze=0.8)
+    cx, cy, s = W / 2, 0.932 * H, W * 0.17
+    d.rectangle([cx - s, cy - s * 1.1, cx + s, cy + s * 1.1], fill=(200, 50, 60, 255))
+    d.line([cx - s * 0.5, cy + s * 0.8, cx + s * 0.1, cy - s * 0.2, cx + s * 0.55, cy - s * 0.75], fill=(30, 28, 28, 255), width=max(2, int(s * 0.25)))
+    flat_text(im, "SIMON & SCHUSTER", "garamond5", (200, 50, 60, 255), cx, 0.959 * H, W * 0.075)
+    flat_text(im, "PAPERBACKS", "garamond5", (200, 50, 60, 255), cx, 0.967 * H, W * 0.075)
+    return im, t, h
+
+def the_children_act():
+    t, h = 13, 198; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (239, 216, 212, 255))
+    run(im, "Ian McEwan", "gill", (62, 62, 62, 255), 0.04, 0.28)
+    run(im, "The Children Act", "gill_b", (224, 51, 60, 255), 0.29, 0.58)
+    run(im, "VINTAGE", "gill", (62, 62, 62, 255), 0.90, 0.976)
+    return im, t, h
+
+def giovannis_room():
+    t, h = 12, 198; W, H = t * PX, h * PX
+    im = Image.new("RGBA", (W, H), (244, 226, 60, 255)); ink = (40, 40, 34, 255)
+    run(im, "JAMES BALDWIN \u2022 GIOVANNI\u2019S ROOM", "barlow5", ink, 0.02, 0.62, track=0.35)
+    run(im, "VINTAGE", "barlow5", ink, 0.827, 0.875, track=0.3)
+    vintage_sun(ImageDraw.Draw(im), W / 2, 0.905 * H, W * 0.17, ink)
+    return im, t, h
+
+BOOKS = [will_to_change, among_the_thugs, colossus_of_maroussi, open_city, design_as_art, breakfast_at_tiffanys, chronicles, the_children_act, giovannis_room]
