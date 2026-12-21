@@ -19,5 +19,11 @@ Each day another book leans 7° (picked by the widget at its first refresh after
 book). A middle book leans right, onto its neighbour; the last book leans left, onto the one before it.
 The widget picks the day's pictures from `shelf.json`; the scale is the same every day.
 
+## How many books show
+The books never shrink: each widget size has a fixed scale (`scale()` in `export4.py`) and shows as many of the newest
+books as fit in its width. Newest = last in `BOOKS`, at the right. When a new one does not fit, the oldest leave from
+the left. `export4.py` does this by itself; keep every book in `BOOKS`. In a size where the day's leaning book is not
+shown, a visible one leans instead.
+
 Locked look: black ground, books centered at real proportions, 1 pt gaps, bleeding off the bottom, no title.
 `export3.py` and the folders v1–v12 are older versions, kept for the widget's fallback (v12).
