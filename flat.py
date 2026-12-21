@@ -233,8 +233,74 @@ def infinity_machine():
 
 BOOKS.append(infinity_machine)
 
+FONT.update({"bevan": FS + "bevan/files/bevan-latin-400-normal.woff", "ultra": FS + "ultra/files/ultra-latin-400-normal.woff"})
+
+def _box_text(im, text, font, color, x0, x1, cy, cap, shear=0.0, track=0.0):
+    """Lying text: capitals `cap` px tall, squeezed or widened to run from x0 to x1, centred on cy."""
+    fo = f(font, cap * 2); tr = track * cap * 2
+    w = sum(fo.getlength(c) + tr for c in text)
+    t = Image.new("RGBA", (int(w) + 40, int(cap * 5)), color[:3] + (0,)); d = ImageDraw.Draw(t); x = 20
+    for c in text: d.text((x, cap), c, font=fo, fill=color); x += fo.getlength(c) + tr
+    if shear:
+        t = t.transform((int(t.width + shear * t.height), t.height), Image.AFFINE, (1, shear, -shear * t.height, 0, 1, 0), Image.BICUBIC)
+    t = t.crop(t.getbbox()).resize((round(x1 - x0), round(cap)), Image.LANCZOS)
+    im.alpha_composite(t, (round(x0), round(cy - cap / 2)))
+
+def underground_railroad():
+    """Doubleday hardcover: red jacket, mint railway tracks that cross the spine, dark condensed Clarendon capitals.
+    Drawn lying down, as in the photo (head at the left), then turned upright."""
+    import math
+    t, h = 28, 241; W, H = h * PX, t * PX
+    red, mint, ink = (233, 88, 82, 255), (208, 236, 220, 255), (40, 40, 22, 255)
+    im = Image.new("RGBA", (W, H), red); d = ImageDraw.Draw(im)
+    X = lambda v: v * W                 # share of the length
+    Y = lambda mm: mm * PX              # mm from the front-cover edge
+    def curve(p0, c, p1, n=24):
+        return [tuple((1 - s) ** 2 * a + 2 * s * (1 - s) * b + s * s * e for a, b, e in zip(p0, c, p1)) for s in (i / n for i in range(n + 1))]
+    def band(pts, w):
+        d.line(pts, fill=mint, width=round(w))
+        for x, y in pts[1:-1]: d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=mint)
+    def rails(pts, gauge=1.5, pitch=1.35, tie=2.5):
+        """Two rails and evenly spaced sleepers along a polyline."""
+        g, tl, lw = gauge * PX / 2, tie * PX / 2, round(0.32 * PX); left = 0.0
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            L = math.hypot(xb - xa, yb - ya)
+            if not L: continue
+            ux, uy = (xb - xa) / L, (yb - ya) / L; nx, ny = -uy, ux
+            for s in (-g, g): d.line([xa + nx * s, ya + ny * s, xb + nx * s, yb + ny * s], fill=ink, width=lw)
+            q = left
+            while q < L:
+                cx, cy = xa + ux * q, ya + uy * q
+                d.line([cx - nx * tl, cy - ny * tl, cx + nx * tl, cy + ny * tl], fill=ink, width=round(0.5 * PX)); q += pitch * PX
+            left = q - L
+    bw = 5.0 * PX; y1 = Y(3.9)
+    main = [(-20, y1), (X(0.385), y1)] + curve((X(0.385), y1), (X(0.425), y1), (X(0.455), Y(1.6))) + [(X(0.505), Y(-2.2))]
+    # first crossing: comes from the cover, turns to the head at the back edge
+    c1 = [(X(0.120), Y(-2)), (X(0.107), Y(3.0)), (X(0.107), Y(22.5))] + curve((X(0.107), Y(22.5)), (X(0.107), Y(28.6)), (X(0.080), Y(28.6))) + [(-20, Y(28.6))]
+    c2 = [(X(0.570), -20), (X(0.570), H + 20)]
+    foot = [(X(0.752), Y(-2))] + curve((X(0.760), Y(1.0)), (X(0.768), y1 + Y(0.4)), (X(0.790), y1 + Y(0.4))) + [(W + 20, y1 + Y(0.4))]
+    spur = [(X(0.200), Y(-2)), (X(0.186), Y(2.6))]
+    for p in (spur, main, c1, c2, foot): band(p, bw)
+    for p in (spur, main, c1, c2, foot): rails(p)
+    cy, cap = Y(15.2), 8.2 * PX
+    _box_text(im, "THE", "bevan", ink, X(0.018), X(0.077), cy, cap, track=0.12)
+    _box_text(im, "UNDERGROUND RAILROAD", "bevan", ink, X(0.134), X(0.545), cy, cap, track=0.12)
+    _box_text(im, "COLSON  WHITEHEAD", "bevan", ink, X(0.604), X(0.933), cy, cap, track=0.12)
+    _box_text(im, "DOUBLEDAY", "ultra", ink, X(0.604), X(0.733), Y(4.6), 1.9 * PX, shear=0.3, track=0.22)
+    # Doubleday's anchor with the dolphin, lying with its flukes to the foot
+    ax, bx, ay, lw = X(0.510), X(0.545), Y(4.4), round(0.42 * PX)
+    d.line([ax, ay, bx, ay], fill=ink, width=lw)
+    d.ellipse([ax - 0.7 * PX, ay - 0.7 * PX, ax + 0.7 * PX, ay + 0.7 * PX], outline=ink, width=round(0.3 * PX))
+    d.line([ax + 1.5 * PX, ay - 1.1 * PX, ax + 1.5 * PX, ay + 1.1 * PX], fill=ink, width=lw)
+    r = 2.1 * PX; d.arc([bx - 2 * r, ay - r, bx, ay + r], -75, 75, fill=ink, width=round(0.6 * PX))
+    wave = [(ax + 2.2 * PX + i * 0.16 * PX, ay + math.sin(i / 25 * 2 * math.pi) * 0.75 * PX) for i in range(26)]
+    d.line(wave, fill=ink, width=round(0.5 * PX), joint="curve")
+    return im.rotate(-90, expand=True), t, h
+
+BOOKS.append(underground_railroad)
+
 # Titles for VoiceOver, by spine function. A new book adds its line here.
 TITLES = {"will_to_change": "The Will to Change", "among_the_thugs": "Among the Thugs", "colossus_of_maroussi": "The Colossus of Maroussi",
           "open_city": "Open City", "design_as_art": "Design as Art", "breakfast_at_tiffanys": "Breakfast at Tiffany's",
           "chronicles": "Chronicles: Volume One", "the_children_act": "The Children Act", "giovannis_room": "Giovanni's Room",
-          "stoner": "Stoner", "infinity_machine": "The Infinity Machine"}
+          "stoner": "Stoner", "infinity_machine": "The Infinity Machine", "underground_railroad": "The Underground Railroad"}
