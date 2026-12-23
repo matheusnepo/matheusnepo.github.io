@@ -78,14 +78,15 @@ def lean_map(first):
 def place(shown, lean_at, k):
     """Where each book stands, in pt: left edges, the corner the leaning book stands on, and the total width.
     The leaning book rests on what is really there: its top corner on a taller neighbour, or its side on the
-    top corner of a shorter one, hanging over it. No gap where they touch."""
+    top corner of a shorter one, hanging over it. The same GAP as between all books stays free there, so they never merge."""
     xs, x, lean_x = {}, 0.0, None
     for j, (i, (_, t, hh)) in enumerate(shown):
         bw, bh = t * k, hh * k
         if i != lean_at:
             xs[i] = x; x += bw + GAP; continue
         xs[i] = x
-        reach = lambda other: min(other * k, bh * COS) * TAN     # how far the side is from the foot, at that height
+        # how far the side is from the foot, at that height, and the gap (measured square to the side)
+        reach = lambda other: min(other * k, bh * COS) * TAN + GAP / COS
         if i == n - 1:       # leans left, onto the ones before it
             lean_x = max([x] + [xs[p] + tp * k + reach(hp) for p, (_, tp, hp) in shown[:j]])
             x = lean_x + bw * COS + GAP
