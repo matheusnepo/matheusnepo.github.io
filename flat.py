@@ -299,8 +299,30 @@ def underground_railroad():
 
 BOOKS.append(underground_railroad)
 
+FONT.update({"librebodoni5": FS + "libre-bodoni/files/libre-bodoni-latin-500-normal.woff"})
+
+def foster():
+    """Grove Press hardcover: white jacket, widely spaced Bodoni title, the author in a small geometric sans,
+    Grove's folded-bird mark at the foot. Drawn lying down, then turned upright."""
+    t, h = 18, 184; W, H = h * PX, t * PX
+    im = Image.new("RGBA", (W, H), OFFWHITE)
+    _box_text(im, "FOSTER", "librebodoni5", (24, 32, 34, 255), 0.096 * W, 0.354 * W, 0.49 * H, 7.8 * PX, track=0.13)
+    _box_text(im, "CLAIRE KEEGAN", "jost6", (36, 54, 78, 255), 0.628 * W, 0.859 * W, 0.49 * H, 4.1 * PX, track=0.13)
+    im = im.rotate(-90, expand=True); d = ImageDraw.Draw(im)
+    # the mark: a post, two wings spread from its middle, thin gaps between the folds
+    ink = (18, 22, 24, 255); u = 4.3 * PX / 345; cx, top = im.width * 0.5, 0.927 * im.height
+    P = lambda *pts: [(cx + (x - 455) * u * 1.12, top + (y - 330) * u) for x, y in pts]
+    d.polygon(P((390, 330), (520, 330), (520, 385), (405, 495), (390, 480)), fill=ink)
+    d.polygon(P((262, 370), (375, 390), (375, 480), (368, 474)), fill=ink)
+    d.polygon(P((645, 382), (525, 402), (420, 502), (460, 512), (520, 510), (540, 495)), fill=ink)
+    d.polygon(P((390, 525), (455, 540), (520, 527), (520, 675), (390, 675)), fill=ink)
+    return im, t, h
+
+BOOKS.append(foster)
+
 # Titles for VoiceOver, by spine function. A new book adds its line here.
 TITLES = {"will_to_change": "The Will to Change", "among_the_thugs": "Among the Thugs", "colossus_of_maroussi": "The Colossus of Maroussi",
           "open_city": "Open City", "design_as_art": "Design as Art", "breakfast_at_tiffanys": "Breakfast at Tiffany's",
           "chronicles": "Chronicles: Volume One", "the_children_act": "The Children Act", "giovannis_room": "Giovanni's Room",
-          "stoner": "Stoner", "infinity_machine": "The Infinity Machine", "underground_railroad": "The Underground Railroad"}
+          "stoner": "Stoner", "infinity_machine": "The Infinity Machine", "underground_railroad": "The Underground Railroad",
+          "foster": "Foster"}

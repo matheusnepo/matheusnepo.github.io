@@ -15,8 +15,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = "/home/claude/fonts"
-PKGS = ["eb-garamond", "tenor-sans", "cutive-mono", "courier-prime", "jost", "bodoni-moda", "barlow", "ibm-plex-mono", "bevan", "ultra"]
-if not os.path.isdir(FONTS + "/node_modules/@fontsource/ultra"):
+PKGS = ["eb-garamond", "tenor-sans", "cutive-mono", "courier-prime", "jost", "bodoni-moda", "barlow", "ibm-plex-mono", "bevan", "ultra", "libre-bodoni"]
+if not os.path.isdir(FONTS + "/node_modules/@fontsource/libre-bodoni"):
     os.makedirs(FONTS, exist_ok=True)
     subprocess.run(["npm", "i", "--silent", "--prefix", FONTS] + ["@fontsource/" + p for p in PKGS], check=True)
 sys.path.insert(0, HERE)
