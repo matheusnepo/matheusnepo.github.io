@@ -45,7 +45,7 @@ OUT = os.path.join(HERE, VERSION); os.makedirs(OUT)
 # The fixed scale: that of the shelf of v13 (11 books, 198 mm thick in all, the tallest 242 mm). Do not recompute
 # it from the books: a new book must not make the others smaller.
 REF_N, REF_THICK, REF_TALL = 11, 198, 242
-SIN = math.sin(math.radians(LEAN))
+SIN, COS, TAN = (fn(math.radians(LEAN)) for fn in (math.sin, math.cos, math.tan))
 SIDE = 12           # pt free at each side, at least
 
 def scale(W, H):
@@ -75,33 +75,60 @@ def lean_map(first):
     if len(vis) > 2 and out[-1] == out[0]: out[-1] = vis[1]
     return dict(zip(days, out))
 
+def place(shown, lean_at, k):
+    """Where each book stands, in pt: left edges, the corner the leaning book stands on, and the total width.
+    The leaning book rests on what is really there: its top corner on a taller neighbour, or its side on the
+    top corner of a shorter one, hanging over it. No gap where they touch."""
+    xs, x, lean_x = {}, 0.0, None
+    for j, (i, (_, t, hh)) in enumerate(shown):
+        bw, bh = t * k, hh * k
+        if i != lean_at:
+            xs[i] = x; x += bw + GAP; continue
+        xs[i] = x
+        reach = lambda other: min(other * k, bh * COS) * TAN     # how far the side is from the foot, at that height
+        if i == n - 1:       # leans left, onto the ones before it
+            lean_x = max([x] + [xs[p] + tp * k + reach(hp) for p, (_, tp, hp) in shown[:j]])
+            x = lean_x + bw * COS + GAP
+        else:                # leans right, onto the ones after it
+            lean_x, off, nx = x + bw * COS, 0.0, 0.0
+            for _, (_, tp, hp) in shown[j + 1:]:
+                nx = max(nx, lean_x + reach(hp) - off); off += tp * k + GAP
+            x = nx
+    total = x - GAP
+    if lean_at != n - 1: total = max(total, lean_x + books[lean_at][2] * k * SIN)
+    return xs, lean_x, total
+
 def shelf(fam, W, H, first, lean_at):
     area, k = H - TOP, scale(W, H)
     shown = list(enumerate(books))[first:]; m = len(shown)
     base = max(area + REF_TALL * k * BLEED, max(hh for _, (_, _, hh) in shown) * k)
-    ti, hi = books[lean_at][1], books[lean_at][2]
-    total = sum(t for _, (_, t, _) in shown) * k + GAP * (m - 1) + hi * k * SIN
+    xs, lean_x, total = place(shown, lean_at, k)
     img = Image.new("RGBA", (math.ceil(total * SC) + 8, area * SC), (0, 0, 0, 0))
-    x, edges = 0.0, [0.0]
     for i, (art, t, hh) in shown:
         bw, bh = t * k, hh * k
         if i == lean_at:
             big = art.resize((round(bw * SC * 2), round(bh * SC * 2)), Image.LANCZOS)
             pad = Image.new("RGBA", (big.width + 8, big.height + 8), (0, 0, 0, 0)); pad.paste(big, (4, 4))
-            # right lean is clockwise; the last book turns the other way
-            r = pad.rotate(LEAN if i == n - 1 else -LEAN, resample=Image.BICUBIC, expand=True)
+            left = i == n - 1        # the last book turns the other way
+            r = pad.rotate(LEAN if left else -LEAN, resample=Image.BICUBIC, expand=True)
             r = r.resize((round(r.width / 2), round(r.height / 2)), Image.LANCZOS)
-            y = round(base * SC) - r.height
-            img.alpha_composite(r, (round(x * SC), max(0, y)), (0, max(0, -y)))
-            x += bw + bh * SIN + GAP
+            # it stands on its bottom corner on the side it leans to: lean_x is that corner
+            cx = lean_x + (bw * COS - bh * SIN) / 2 * (1 if left else -1)
+            cy = base - (bh * COS + bw * SIN) / 2
+            px, y = round(cx * SC - r.width / 2), round(cy * SC - r.height / 2)
+            img.alpha_composite(r, (max(0, px), max(0, y)), (max(0, -px), max(0, -y)))
         else:
             sp = art.resize((round(bw * SC), round(bh * SC)), Image.LANCZOS)
             y = round((base - bh) * SC)
-            img.alpha_composite(sp, (round(x * SC), max(0, y)), (0, max(0, -y)))
-            x += bw + GAP
-        edges.append(x - GAP / 2)
-    edges[-1] = total
+            img.alpha_composite(sp, (round(xs[i] * SC), max(0, y)), (0, max(0, -y)))
+    # cut in the gaps, but never where the leaning book touches its neighbour: it may hang over it there
+    edges = [0.0] + [xs[i] - GAP / 2 for i, _ in shown[1:]] + [total]
+    touch = (lean_at if lean_at == n - 1 else lean_at + 1) - first
     cuts = [0] + [round(m * g / GROUPS) for g in range(1, GROUPS)] + [m]
+    if touch in cuts[1:-1]:
+        g = cuts.index(touch)
+        free = [c for c in (touch - 1, touch + 1) if cuts[g - 1] < c < cuts[g + 1]]
+        cuts[g] = free[0] if free else cuts[g - 1]
     pieces = []
     for g in range(GROUPS):
         if cuts[g] == cuts[g + 1]: continue
