@@ -320,9 +320,37 @@ def foster():
 
 BOOKS.append(foster)
 
+FONT.update({"barlowc7": FS + "barlow-condensed/files/barlow-condensed-latin-700-normal.woff"})
+
+def childish_literature():
+    """Penguin paperback: white spine, author and title in bold condensed green capitals, the orange Penguin
+    oval between them, upright. Drawn lying down, then turned upright."""
+    t, h = 13.5, 197; W, H = round(h * PX), round(t * PX)
+    im = Image.new("RGBA", (W, H), OFFWHITE); green = (24, 104, 66, 255)
+    _box_text(im, "ALEJANDRO ZAMBRA", "barlowc7", green, 0.036 * W, 0.423 * W, 0.49 * H, 6.4 * PX, track=0.03)
+    _box_text(im, "CHILDISH LITERATURE", "barlowc7", green, 0.543 * W, 0.949 * W, 0.49 * H, 6.4 * PX, track=0.03)
+    im = im.rotate(-90, expand=True)
+    # the mark, drawn 4x and scaled down: orange oval, black penguin, white front
+    k = 4; mw, mh = round(8.6 * PX * k), round(12.9 * PX * k)
+    m = Image.new("RGBA", (mw, mh), (0, 0, 0, 0)); d = ImageDraw.Draw(m)
+    P = lambda *p: [(x * mw, y * mh) for x, y in p]
+    black = (24, 22, 20, 255)
+    d.ellipse([0, 0, mw - 1, mh - 1], fill=(240, 92, 34, 255))
+    d.ellipse(P((0.37, 0.10), (0.61, 0.29)), fill=black)                                   # head
+    d.polygon(P((0.40, 0.14), (0.24, 0.205), (0.41, 0.215)), fill=black)                   # beak
+    d.polygon(P((0.39, 0.22), (0.60, 0.22), (0.72, 0.38), (0.79, 0.60), (0.74, 0.64), (0.71, 0.56), (0.70, 0.76), (0.61, 0.86),
+                (0.37, 0.86), (0.29, 0.76), (0.28, 0.56), (0.24, 0.63), (0.20, 0.59), (0.28, 0.38)), fill=black)     # body, flippers
+    d.ellipse(P((0.32, 0.29), (0.65, 0.83)), fill=OFFWHITE)                                # front
+    d.polygon(P((0.41, 0.24), (0.54, 0.24), (0.61, 0.42), (0.35, 0.42)), fill=OFFWHITE)    # throat
+    m = m.resize((mw // k, mh // k), Image.LANCZOS)
+    im.alpha_composite(m, (round(im.width * 0.51 - m.width / 2), round(0.483 * im.height - m.height / 2)))
+    return im, t, h
+
+BOOKS.append(childish_literature)
+
 # Titles for VoiceOver, by spine function. A new book adds its line here.
 TITLES = {"will_to_change": "The Will to Change", "among_the_thugs": "Among the Thugs", "colossus_of_maroussi": "The Colossus of Maroussi",
           "open_city": "Open City", "design_as_art": "Design as Art", "breakfast_at_tiffanys": "Breakfast at Tiffany's",
           "chronicles": "Chronicles: Volume One", "the_children_act": "The Children Act", "giovannis_room": "Giovanni's Room",
           "stoner": "Stoner", "infinity_machine": "The Infinity Machine", "underground_railroad": "The Underground Railroad",
-          "foster": "Foster"}
+          "foster": "Foster", "childish_literature": "Childish Literature"}
